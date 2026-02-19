@@ -1,10 +1,9 @@
 class BankAccount {
-  private _balance = 0;
+  private _balance: number;
   constructor(
     readonly owner: string,
     startingBalance: number = 0,
-    private smsNotificationService: SmsNotificationService,
-    private emailNotificationService: EmailNotificationService
+    private notificationServices: NotificationService[]
   ) {
     this._balance = startingBalance;
   }
@@ -30,9 +29,10 @@ class BankAccount {
     return this._balance;
   }
 
-  notifyViaServices(message: string): void {
-    console.log(this.emailNotificationService.send(message));
-    console.log(this.smsNotificationService.send(message));
+  private notifyViaServices(message: string): void {
+    this.notificationServices.forEach((service) =>
+      console.log(service.send(message))
+    );
   }
 }
 
@@ -64,13 +64,11 @@ class SmsNotificationService extends NotificationService {
   }
 }
 
-const emailService: EmailNotificationService = new EmailNotificationService(
-  "archi.sb.pochta@gmail.com"
-);
-const smsService: SmsNotificationService = new SmsNotificationService(
-  "+(375) 25 999-34-54"
-);
-const acc = new BankAccount("Arthur Sultanov", 100, smsService, emailService);
+const notificationServices: NotificationService[] = [
+  new EmailNotificationService("archi.sb.pochta@gmail.com"),
+  new SmsNotificationService("+(375) 25 999-34-54"),
+];
+const acc = new BankAccount("Arthur Sultanov", 100, notificationServices);
 
 acc.deposit(1000);
 console.log();
