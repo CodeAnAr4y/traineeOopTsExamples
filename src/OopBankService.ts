@@ -1,17 +1,20 @@
+type NotificationListener = (message: string) => void;
+
 class BankAccount {
   private _balance: number;
-  constructor(
-    readonly owner: string,
-    startingBalance: number = 0,
-    private notificationServices: NotificationService[]
-  ) {
+  private listeners: NotificationListener[] = [];
+  constructor(readonly owner: string, startingBalance: number = 0) {
     this._balance = startingBalance;
+  }
+
+  onNotify(listener: NotificationListener): void {
+    this.listeners.push(listener);
   }
 
   deposit(amount: number): void {
     if (amount <= 0) throw new Error("amout should be greater then 0");
     this._balance += amount;
-    this.notifyViaServices(
+    this.emit(
       `You successfully deposited ${amount}. Your balance now: ${this.balance}`
     );
   }
@@ -20,19 +23,17 @@ class BankAccount {
     if (amount <= 0) throw new Error("amout should be greater then 0");
     if (this.balance < amount) throw new Error("not enough money");
     this._balance -= amount;
-    this.notifyViaServices(
+    this.emit(
       `You successfully withdrawn ${amount}. Your balance now: ${this.balance}`
     );
   }
 
-  get balance(): number {
-    return this._balance;
+  private emit(message: string): void {
+    this.listeners.forEach((listener) => listener(message));
   }
 
-  private notifyViaServices(message: string): void {
-    this.notificationServices.forEach((service) =>
-      console.log(service.send(message))
-    );
+  get balance(): number {
+    return this._balance;
   }
 }
 
@@ -64,12 +65,18 @@ class SmsNotificationService extends NotificationService {
   }
 }
 
-const notificationServices: NotificationService[] = [
-  new EmailNotificationService("archi.sb.pochta@gmail.com"),
-  new SmsNotificationService("+(375) 25 999-34-54"),
-];
-const acc = new BankAccount("Arthur Sultanov", 100, notificationServices);
+const acc = new BankAccount("Arthur Sultanov", 100);
+const emailService = new EmailNotificationService("archi.sb.pochta@gmail.com");
+const smsService = new SmsNotificationService("+(375) 25 999-34-54");
+
+acc.onNotify((message: string) => {
+  console.log(emailService.send(message));
+});
+
+acc.onNotify((message: string) => {
+  console.log(smsService.send(message));
+});
 
 acc.deposit(1000);
-console.log();
+console.log("__________");
 acc.withdraw(500);
